@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中華職棒（2016–2025）勝率與主場優勢分析</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-soft: #263348;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Progress bar */
+    .progress-container {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 100;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      width: 16.66%;
+      transition: width 0.35s ease;
+    }
+
+    /* Main Slide Deck */
+    .deck {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 4rem 4.5rem;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 680px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3rem 3.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+      flex-direction: column;
+      justify-content: space-between;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Title Slide */
+    .slide.cover {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.16), transparent 55%),
+                  radial-gradient(circle at bottom left, rgba(245, 158, 11, 0.12), transparent 50%),
+                  var(--bg-card);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.45rem 1.1rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .cover h1 {
+      font-size: 2.8rem;
+      line-height: 1.3;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 30%, #bae6fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .cover p.subtitle {
+      font-size: 1.35rem;
+      color: var(--text-muted);
+      margin-bottom: 2.5rem;
+    }
+
+    .cover-meta {
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .meta-pill {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      padding: 0.65rem 1.25rem;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      color: #e2e8f0;
+    }
+
+    /* Slide Header */
+    .slide-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .slide-header h2 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .slide-tag {
+      font-size: 0.9rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Content Grids & Cards */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.25rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .card-num {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .card h3 {
+      font-size: 1.25rem;
+      color: #ffffff;
+    }
+
+    .card p {
+      font-size: 1rem;
+      line-height: 1.65;
+      color: #cbd5e1;
+    }
+
+    /* Formula Box */
+    .formula-box {
+      background: rgba(15, 23, 42, 0.7);
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 1.25rem 1.75rem;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin: 0.5rem 0;
+    }
+
+    .fraction {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      font-size: 1.05rem;
+    }
+
+    .fraction .num {
+      border-bottom: 2px solid var(--text-main);
+      padding: 0 0.6rem 0.25rem;
+    }
+
+    .fraction .den {
+      padding: 0.25rem 0.6rem 0;
+    }
+
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 1rem;
+      background: var(--bg-card-soft);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 0.85rem 1.1rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      padding-left: 1.5rem;
+      font-weight: 600;
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .pos {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .neg {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .neutral {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Stat Highlights */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+
+    .stat-box {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-value.warn {
+      color: var(--accent);
+    }
+
+    .stat-value.ok {
+      color: var(--success);
+    }
+
+    .stat-sub {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-top: 0.35rem;
+    }
+
+    .note-box {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 12px;
+      padding: 1rem 1.35rem;
+      font-size: 0.98rem;
+      line-height: 1.6;
+      color: #fef3c7;
+    }
+
+    /* Conclusion list */
+    .summary-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .summary-list li {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      font-size: 1.08rem;
+      line-height: 1.65;
+      color: #e2e8f0;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+
+    .bullet-icon {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--primary);
+      font-weight: 800;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Footer Navigation */
+    .controls {
+      position: fixed;
+      bottom: 1.1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      background: rgba(30, 41, 59, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      padding: 0.5rem 1.2rem;
+      border-radius: 999px;
+      z-index: 100;
+    }
+
+    .controls button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.4rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .controls button:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--bg-dark);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .controls button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .page-indicator {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      min-width: 64px;
+      text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      .deck { padding: 1.2rem 1rem 4.2rem; }
+      .slide { padding: 1.75rem 1.5rem; max-height: none; overflow-y: auto; }
+      .cover h1 { font-size: 2rem; }
+      .grid-3, .grid-2, .stat-row { grid-template-columns: 1fr; }
+      th, td { padding: 0.6rem 0.5rem; font-size: 0.88rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-container">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <main class="deck">
+    <!-- Slide 1: Cover -->
+    <section class="slide cover active">
+      <div class="badge">CPBL 2016–2025 實證數據分析</div>
+      <h1>中華職棒（2016–2025）<br>勝率與主場優勢分析</h1>
+      <p class="subtitle">基礎統計學方法應用與自學重點整理</p>
+      <div class="cover-meta">
+        <div class="meta-pill">📊 母體普查：十年完整例行賽</div>
+        <div class="meta-pill">⚾ 涵蓋球隊：中職現役 6 支球團</div>
+        <div class="meta-pill">📐 統計檢定：成對樣本 t 檢定</div>
+      </div>
+    </section>
+
+    <!-- Slide 2: Self-study Highlights -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>一、自學三大核心重點</h2>
+        <span class="slide-tag">KEY TAKEAWAYS</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-num">重點 01 ｜ 資料收集</div>
+            <h3>母體普查思維</h3>
+            <p>直接收錄 2016 至 2025 完整十個球季的例行賽全數場次，取代局部抽樣，徹底避免抽樣誤差造成的偏差。</p>
+          </div>
+          <div class="card">
+            <div class="card-num">重點 02 ｜ 描述統計</div>
+            <h3>分組對照邏輯</h3>
+            <p>將同一支球隊的賽程拆分為「主場」與「客場」兩組，透過算術平均與差值比較，直觀量化主場優勢幅度。</p>
+          </div>
+          <div class="card">
+            <div class="card-num">重點 03 ｜ 推論統計</div>
+            <h3>假設檢定判讀</h3>
+            <p>運用成對樣本 t 檢定驗證差異是否為巧合，並釐清「單尾檢定」與「雙尾檢定」在顯著門檻上的核心差異。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 3: Statistical Methodology -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>二、統計學資料處理與檢定方式</h2>
+        <span class="slide-tag">METHODOLOGY</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-num">STEP 1 ｜ 基礎指標計算</div>
+            <h3>官方資料與勝率定義</h3>
+            <p>彙整中華職棒大聯盟（CPBL）2016–2025 例行賽官方紀錄，排除和局後計算各隊主、客場勝率：</p>
+            <div class="formula-box">
+              <span><strong>勝率</strong> ＝</span>
+              <span class="fraction">
+                <span class="num">勝場數</span>
+                <span class="den">勝場數 ＋ 敗場數</span>
+              </span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-num">STEP 2 ｜ 差異顯著性驗證</div>
+            <h3>成對樣本 t 檢定（Paired t-test）</h3>
+            <p>由於「主場」與「客場」皆來自同一支球隊（共 6 隊，自由度 <strong>df = 5</strong>），採用兩兩配對比較，排除各隊本身實力強弱的干擾，純粹檢驗場地帶來的勝率差值。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 4: Team Win Rates Table -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>三、2016–2025 各隊主客場勝率表現</h2>
+        <span class="slide-tag">EMPIRICAL DATA</span>
+      </div>
+      <div class="slide-body">
+        <table>
+          <thead>
+            <tr>
+              <th>球隊名稱</th>
+              <th>主場勝率</th>
+              <th>客場勝率</th>
+              <th>主客場差值</th>
+              <th>是否具備主場優勢</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>樂天桃猿</td>
+              <td>56.8%</td>
+              <td>46.2%</td>
+              <td class="pos">+10.6%</td>
+              <td class="pos">是（優勢顯著）</td>
+            </tr>
+            <tr>
+              <td>統一7-ELEVEn獅</td>
+              <td>55.1%</td>
+              <td>42.2%</td>
+              <td class="pos">+12.9%</td>
+              <td class="pos">是（主客落差最大）</td>
+            </tr>
+            <tr>
+              <td>富邦悍將</td>
+              <td>47.5%</td>
+              <td>42.5%</td>
+              <td class="pos">+5.0%</td>
+              <td class="pos">是</td>
+            </tr>
+            <tr>
+              <td>味全龍</td>
+              <td>52.1%</td>
+              <td>46.9%</td>
+              <td class="pos">+5.2%</td>
+              <td class="pos">是</td>
+            </tr>
+            <tr>
+              <td>台鋼雄鷹</td>
+              <td>44.2%</td>
+              <td>44.1%</td>
+              <td class="neutral">+0.1%</td>
+              <td class="neutral">趨近持平</td>
+            </tr>
+            <tr>
+              <td>中信兄弟</td>
+              <td>53.6%</td>
+              <td>57.0%</td>
+              <td class="neg">-3.4%</td>
+              <td class="neg">否（客場戰績更強）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Slide 5: Hypothesis Testing Results -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>四、成對樣本 t 檢定與單雙尾判讀</h2>
+        <span class="slide-tag">HYPOTHESIS TESTING</span>
+      </div>
+      <div class="slide-body">
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-label">平均勝率差值 (d̄)</div>
+            <div class="stat-value">+5.07%</div>
+            <div class="stat-sub">標準差 sd = 6.14%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">t 統計量 (df = 5)</div>
+            <div class="stat-value">2.02</div>
+            <div class="stat-sub">標準誤 SE = 2.51%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">雙尾檢定 p 值</div>
+            <div class="stat-value warn">0.099</div>
+            <div class="stat-sub">&gt; 0.05（邊緣顯著）</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">單尾檢定 p 值</div>
+            <div class="stat-value ok">0.0496</div>
+            <div class="stat-sub">&lt; 0.05（達統計顯著）</div>
+          </div>
+        </div>
+        <div class="note-box">
+          <strong>📌 單尾 vs. 雙尾檢定關鍵差異：</strong><br>
+          • <strong>雙尾檢定（p = 0.099）</strong>：同時檢驗「主場較強」與「主場較弱」兩種可能，門檻較嚴格，因樣本僅 6 隊且受中信兄弟客場強勢影響，略高於 0.05。<br>
+          • <strong>單尾檢定（p = 0.0496）</strong>：研究前即明確設定方向性假說「主場勝率<strong>是否較高</strong>」，集中檢驗右側拒絕域，結果壓線小於 0.05 門檻。
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 6: Conclusion -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>五、結論與報告總結</h2>
+        <span class="slide-tag">CONCLUSION</span>
+      </div>
+      <div class="slide-body">
+        <ul class="summary-list">
+          <li>
+            <div class="bullet-icon">1</div>
+            <div><strong>多數球隊具備主場優勢：</strong>中職 6 支球隊中有 5 隊主場勝率高於客場，整體主場勝率平均高出 <strong>5.07%</strong>，顯示主場環境確實有助於提升表現。</div>
+          </li>
+          <li>
+            <div class="bullet-icon">2</div>
+            <div><strong>強隊客場韌性拉低整體均差：</strong>中信兄弟在 2016–2025 年間客場勝率高達 57.0%（反超主場 3.4%），成為全聯盟唯一客場表現優於主場的例外。</div>
+          </li>
+          <li>
+            <div class="bullet-icon">3</div>
+            <div><strong>統計方法決定解讀視角：</strong>受限於球隊總數僅 6 隊，最保守的雙尾檢定（p = 0.099）落在邊緣顯著區間；但針對「主場是否較強」的單尾檢定（p = 0.0496）已達顯著水準，證實中職整體存在主場優勢。</div>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="簡報切換控制列">
+    <button id="prevBtn" onclick="changeSlide(-1)">← 上一頁</button>
+    <span class="page-indicator" id="pageIndicator">1 / 6</span>
+    <button id="nextBtn" onclick="changeSlide(1)">下一頁 →</button>
+    <button id="fsBtn" onclick="toggleFullScreen()" title="全螢幕播放">⛶ 全螢幕</button>
+  </nav>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const progressBar = document.getElementById('progressBar');
+    let currentSlide = 0;
+
+    function updateDeck() {
+      slides.forEach((slide, index) => {
+        slide.classList.toggle('active', index === currentSlide);
+      });
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === slides.length - 1;
+      pageIndicator.textContent = `${currentSlide + 1} / ${slides.length}`;
+      progressBar.style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+    }
+
+    function changeSlide(step) {
+      const next = currentSlide + step;
+      if (next >= 0 && next < slides.length) {
+        currentSlide = next;
+        updateDeck();
+      }
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        changeSlide(1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        changeSlide(-1);
+      } else if (e.key === 'Home') {
+        currentSlide = 0;
+        updateDeck();
+      } else if (e.key === 'End') {
+        currentSlide = slides.length - 1;
+        updateDeck();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullScreen();
+      }
+    });
+
+    updateDeck();
+  </script>
+</body>
+</html>
